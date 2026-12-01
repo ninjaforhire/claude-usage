@@ -485,7 +485,7 @@ def _parse_usage(raw: dict) -> dict:
     """
     try:
         return _extract_windows(raw)
-    except KeyError as e:
+    except (KeyError, TypeError) as e:
         raise ValueError(f"unexpected usage response shape: {list(raw)}") from e
 
 
@@ -507,11 +507,18 @@ def _extract_fable_limit(raw: dict) -> dict | None:
 
 
 def _extract_windows(raw: dict) -> dict:
+    five_hour = raw.get("five_hour")
     windows = {
-        "five_hour": {
-            "utilization": raw["five_hour"]["utilization"],
-            "resets_at": raw["five_hour"]["resets_at"],
-        },
+        # The API returns ``five_hour: null`` when no 5-hour window is running
+        # (shape captured live 2026-12-01). No window means no 5-hour cap in play.
+        "five_hour": (
+            {"utilization": 0.0, "resets_at": None, "no_window": True}
+            if five_hour is None
+            else {
+                "utilization": five_hour["utilization"],
+                "resets_at": five_hour["resets_at"],
+            }
+        ),
         "seven_day": {
             "utilization": raw["seven_day"]["utilization"],
             "resets_at": raw["seven_day"]["resets_at"],

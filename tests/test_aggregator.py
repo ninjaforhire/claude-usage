@@ -138,3 +138,17 @@ def test_rotated_stored_copy_reads_token_stale_not_auth_broken(
 
     assert snapshot["accounts"][0]["state"] == "token-stale"
     assert snapshot["accounts"][0]["fresh"] is False
+
+
+def test_windows_keep_no_window_flag_for_null_five_hour():
+    usage = {
+        "five_hour": {"utilization": 0.0, "resets_at": None, "no_window": True},
+        "seven_day": {"utilization": 82.0, "resets_at": "2026-12-02T10:59:59Z"},
+    }
+    windows = aggregator._windows(usage)
+    assert windows["five_hour"] == {
+        "remaining_pct": 100,
+        "resets_at": None,
+        "no_window": True,
+    }
+    assert "no_window" not in windows["seven_day"]

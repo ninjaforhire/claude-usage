@@ -796,9 +796,19 @@ def cmd_oauth_accounts(rest: list[str] | None = None) -> int | None:
 
 
 def _account_window(entry: dict, key: str) -> str:
-    """Format an account window without pretending missing data is zero."""
+    """Format an account window without pretending missing or cached data is live.
+
+    A window the API reports as not running shows ``none``; any value on a
+    profile that is not ``fresh`` is a cached copy and carries a ``⚠``.
+    """
     window = (entry.get("windows") or {}).get(key)
-    return f"{window['remaining_pct']}%" if window else "--"
+    if not window:
+        return "--"
+    if window.get("no_window"):
+        return "none"
+    cell = f"{window['remaining_pct']}%"
+    is_fresh = entry.get("fresh", entry.get("state") == "fresh")
+    return cell if is_fresh else f"{cell}⚠"
 
 
 def _renews_cell(entry: dict) -> str:
@@ -870,8 +880,6 @@ def cmd_accounts_status(dry_run: bool = False, show_all: bool = False) -> int:
         label = entry.get("email") or entry["id"]
         state = entry["state"] if entry["active"] else f"{entry['state']} (off)"
         fable = _account_window(entry, "fable")
-        if state != "fresh" and fable != "--":
-            fable = f"{fable}⚠"
         print(
             f"  {label:<30}{entry['provider']:<9}{state:<19}{fable:<8}{_account_window(entry, 'seven_day'):<8}{_account_window(entry, 'five_hour'):<8}{entry['plan']:<10}{_renews_cell(entry):<16}"
         )

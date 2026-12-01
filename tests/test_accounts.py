@@ -1070,3 +1070,47 @@ class TestUsageCooldowns(unittest.TestCase):
         self.assertEqual(view["error_kind"], "permission")
         self.assertEqual(view["last_success_at"], "2026-07-12T12:00:00Z")
         self.assertEqual(view["retry_until"], "2026-07-12T18:00:00Z")
+
+
+# ── five_hour: null (live API shape captured 2026-12-01) ─────────────────────
+
+NULL_FIVE_HOUR_RESPONSE = {
+    "five_hour": None,
+    "seven_day": {"utilization": 82.0, "resets_at": "2026-12-02T10:59:59+00:00"},
+    "limits": [
+        {"kind": "weekly_all", "percent": 82, "resets_at": "2026-12-02T10:59:59+00:00"},
+        {
+            "kind": "weekly_scoped",
+            "percent": 100,
+            "resets_at": "2026-12-02T10:59:59+00:00",
+            "scope": {"model": {"display_name": "Fable"}},
+        },
+    ],
+}
+
+
+def test_parse_usage_null_five_hour_is_no_window_not_crash():
+    usage = accounts._parse_usage(NULL_FIVE_HOUR_RESPONSE)
+    assert usage["five_hour"] == {
+        "utilization": 0.0,
+        "resets_at": None,
+        "no_window": True,
+    }
+    assert usage["seven_day"]["utilization"] == 82.0
+    assert usage["fable"]["utilization"] == 100
+
+
+def test_parse_usage_null_seven_day_raises_value_error():
+    with pytest.raises(ValueError):
+        accounts._parse_usage({"five_hour": None, "seven_day": None})
+
+
+def test_fetch_with_null_five_hour_records_fresh_usage(tmp_path):
+    path = tmp_path / "s.json"
+    accounts.save_store({"accounts": [_acct()]}, path=path)
+    with patch.object(accounts, "_get_json", return_value=NULL_FIVE_HOUR_RESPONSE):
+        result = accounts.fetch_all_usage(path=path)
+    usage = result[0]["last_usage"]
+    assert usage["error"] is None
+    assert usage["five_hour"]["no_window"] is True
+    assert usage["seven_day"]["utilization"] == 82.0

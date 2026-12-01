@@ -136,6 +136,8 @@ def _windows(usage: dict[str, Any]) -> dict[str, dict[str, Any]]:
             "remaining_pct": remaining,
             "resets_at": window.get("resets_at"),
         }
+        if window.get("no_window"):
+            output[key]["no_window"] = True
     return output
 
 

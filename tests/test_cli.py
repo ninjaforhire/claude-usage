@@ -461,3 +461,38 @@ def test_daemons_report_handles_zero_count_buckets(capsys):
     assert "DISABLED-DRIFT=0" in out
     assert "UNDECLARED=0" in out
     assert "ROGUE=0" in out
+
+
+def test_account_window_shows_none_for_no_five_hour_window():
+    import cli
+
+    entry = {
+        "state": "fresh",
+        "windows": {"five_hour": {"remaining_pct": 100, "no_window": True}},
+    }
+    assert cli._account_window(entry, "five_hour") == "none"
+
+
+def test_account_window_marks_cached_values_when_not_fresh():
+    import cli
+
+    entry = {
+        "state": "token-stale",
+        "windows": {"seven_day": {"remaining_pct": 35}},
+    }
+    assert cli._account_window(entry, "seven_day") == "35%⚠"
+    assert cli._account_window(entry, "five_hour") == "--"
+
+
+def test_account_window_plain_when_fresh():
+    import cli
+
+    entry = {"state": "fresh", "windows": {"seven_day": {"remaining_pct": 19}}}
+    assert cli._account_window(entry, "seven_day") == "19%"
+
+
+def test_account_window_trusts_fresh_flag_over_state_name():
+    import cli
+
+    entry = {"state": "ok", "fresh": True, "windows": {"seven_day": {"remaining_pct": 35}}}
+    assert cli._account_window(entry, "seven_day") == "35%"
