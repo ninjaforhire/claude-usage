@@ -507,7 +507,7 @@ def _extract_fable_limit(raw: dict) -> dict | None:
 
 
 def _extract_windows(raw: dict) -> dict:
-    five_hour = raw.get("five_hour")
+    five_hour = raw["five_hour"]  # key must exist; only an explicit null means no window
     windows = {
         # The API returns ``five_hour: null`` when no 5-hour window is running
         # (shape captured live 2026-12-01). No window means no 5-hour cap in play.

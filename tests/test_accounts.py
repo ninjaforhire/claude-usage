@@ -1114,3 +1114,10 @@ def test_fetch_with_null_five_hour_records_fresh_usage(tmp_path):
     assert usage["error"] is None
     assert usage["five_hour"]["no_window"] is True
     assert usage["seven_day"]["utilization"] == 82.0
+
+
+def test_parse_usage_missing_five_hour_key_raises_value_error():
+    with pytest.raises(ValueError):
+        accounts._parse_usage(
+            {"seven_day": {"utilization": 20.0, "resets_at": "2026-12-02T10:59:59Z"}}
+        )

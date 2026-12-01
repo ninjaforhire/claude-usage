@@ -496,3 +496,14 @@ def test_account_window_trusts_fresh_flag_over_state_name():
 
     entry = {"state": "ok", "fresh": True, "windows": {"seven_day": {"remaining_pct": 35}}}
     assert cli._account_window(entry, "seven_day") == "35%"
+
+
+def test_account_window_marks_cached_no_window_when_not_fresh():
+    import cli
+
+    entry = {
+        "state": "token-stale",
+        "fresh": False,
+        "windows": {"five_hour": {"remaining_pct": 100, "no_window": True}},
+    }
+    assert cli._account_window(entry, "five_hour") == "none⚠"

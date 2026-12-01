@@ -804,9 +804,7 @@ def _account_window(entry: dict, key: str) -> str:
     window = (entry.get("windows") or {}).get(key)
     if not window:
         return "--"
-    if window.get("no_window"):
-        return "none"
-    cell = f"{window['remaining_pct']}%"
+    cell = "none" if window.get("no_window") else f"{window['remaining_pct']}%"
     is_fresh = entry.get("fresh", entry.get("state") == "fresh")
     return cell if is_fresh else f"{cell}⚠"
 
