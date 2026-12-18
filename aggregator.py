@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import subprocess
 from datetime import date, datetime, timezone
@@ -414,27 +415,32 @@ def _fable_choice(entries: list[dict[str, Any]], model: str) -> dict[str, Any]:
     }
 
 
+CODEX_FAMILIES = frozenset({"terra", "sol", "luna", "astra"})
+# A Codex family alias ("sol") or a versioned id ("gpt-6.2-sol", "gpt-6.3-astra").
+_CODEX_MODEL_RE = re.compile(r"^(?:gpt-\d+(?:\.\d+)*-)?(terra|sol|luna|astra)$")
+
+
+def _codex_family(normalized: str) -> str | None:
+    """Return the Codex family a model name asks for, or None if not Codex."""
+    match = _CODEX_MODEL_RE.match(normalized)
+    return match.group(1) if match else None
+
+
 def choose_account(snapshot: dict[str, Any], model: str) -> dict[str, Any]:
     """Return the best fresh provider profile for a requested model family."""
     normalized = model.lower().strip()
     entries = snapshot["accounts"]
     if "fable" in normalized:
         return _fable_choice(entries, model)
-    if normalized in {
-        "terra",
-        "sol",
-        "luna",
-        "gpt-5.6-terra",
-        "gpt-5.6-sol",
-        "gpt-5.6-luna",
-    }:
+    family = _codex_family(normalized)
+    if family is not None:
         candidates = [
             entry
             for entry in entries
             if entry["provider"] == "codex"
             and entry["active"]
             and entry["fresh"]
-            and normalized.split("-")[-1] in entry["caps"]
+            and family in entry["caps"]
         ]
         if candidates:
             selected = candidates[0]
