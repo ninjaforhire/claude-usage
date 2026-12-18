@@ -229,7 +229,7 @@ DEFAULT_PROFILES: tuple[AccountProfile, ...] = (
         config_dir=Path.home() / ".codex",
         keychain_slot=None,
         plan="pro",
-        caps=("terra", "sol", "luna"),
+        caps=("terra", "sol", "luna", "astra"),
         active=True,
         is_main=True,
         # Renewal date comes from the token claims; only the price needs stating.
@@ -242,7 +242,7 @@ DEFAULT_PROFILES: tuple[AccountProfile, ...] = (
         config_dir=Path.home() / ".codex-jimbo",
         keychain_slot=None,
         plan="pro",
-        caps=("terra", "sol", "luna"),
+        caps=("terra", "sol", "luna", "astra"),
         active=True,
         is_main=False,
         # Same ChatGPT login as ~/.codex — one bill, one shared quota pool.
